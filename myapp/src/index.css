@@ -1,0 +1,187 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+@import "@fontsource-variable/inter";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+    --font-heading: var(--font-sans);
+    --font-sans: 'Inter Variable', 'Inter', system-ui, -apple-system, sans-serif;
+
+    --color-background: var(--background);
+    --color-foreground: var(--foreground);
+    --color-card: var(--card);
+    --color-card-foreground: var(--card-foreground);
+    --color-popover: var(--popover);
+    --color-popover-foreground: var(--popover-foreground);
+
+    --color-primary: var(--primary);
+    --color-primary-dark: var(--primary-dark);
+    --color-primary-foreground: var(--primary-foreground);
+    --color-secondary: var(--secondary);
+    --color-secondary-foreground: var(--secondary-foreground);
+    --color-muted: var(--muted);
+    --color-muted-foreground: var(--muted-foreground);
+    --color-accent: var(--accent);
+    --color-accent-foreground: var(--accent-foreground);
+    --color-destructive: var(--destructive);
+
+    --color-border: var(--border);
+    --color-input: var(--input);
+    --color-ring: var(--ring);
+
+    /* Attendance status palette (solid, soft tint, readable dark hue text) */
+    --color-present: var(--present);
+    --color-present-soft: var(--present-soft);
+    --color-present-text: var(--present-text);
+
+    --color-half: var(--half);
+    --color-half-soft: var(--half-soft);
+    --color-half-text: var(--half-text);
+
+    --color-leave: var(--leave);
+    --color-leave-soft: var(--leave-soft);
+    --color-leave-text: var(--leave-text);
+
+    --color-absent: var(--absent);
+    --color-absent-soft: var(--absent-soft);
+    --color-absent-text: var(--absent-text);
+
+    --color-chart-1: var(--chart-1);
+    --color-chart-2: var(--chart-2);
+    --color-chart-3: var(--chart-3);
+    --color-chart-4: var(--chart-4);
+
+    --radius-sm: 6px;
+    --radius-md: 8px;
+    --radius-lg: 12px;
+    --radius-xl: 12px;
+    --radius-2xl: 12px;
+}
+
+:root {
+    --background: #F8FAFC;
+    --foreground: #0F172A;
+    --card: #FFFFFF;
+    --card-foreground: #0F172A;
+    --popover: #FFFFFF;
+    --popover-foreground: #0F172A;
+
+    --primary: #4F46E5;
+    --primary-dark: #3730A3;
+    --primary-foreground: #FFFFFF;
+    --secondary: #F1F5F9;
+    --secondary-foreground: #0F172A;
+    --muted: #F1F5F9;
+    --muted-foreground: #64748B;
+    --accent: #06B6D4;
+    --accent-foreground: #FFFFFF;
+    --destructive: #DC2626;
+
+    --border: #E2E8F0;
+    --input: #E2E8F0;
+    --ring: #4F46E5;
+
+    /* Status colors - Light (soft tints + high-contrast hue text + solid fill) */
+    --present: #16A34A;
+    --present-soft: #ECFDF5;
+    --present-text: #15803D;
+
+    --half: #D97706;
+    --half-soft: #FFFBEB;
+    --half-text: #B45309;
+
+    --leave: #2563EB;
+    --leave-soft: #EFF6FF;
+    --leave-text: #1D4ED8;
+
+    --absent: #DC2626;
+    --absent-soft: #FEF2F2;
+    --absent-text: #B91C1C;
+
+    --shadow-sticky: 0 4px 14px -4px rgb(15 23 42 / 0.08);
+
+    --chart-1: #16A34A;
+    --chart-2: #D97706;
+    --chart-3: #2563EB;
+    --chart-4: #DC2626;
+    --radius: 0.5rem;
+}
+
+.dark {
+    --background: #0B1120;
+    --foreground: #F1F5F9;
+    --card: #111827;
+    --card-foreground: #F1F5F9;
+    --popover: #111827;
+    --popover-foreground: #F1F5F9;
+
+    --primary: #6366F1;
+    --primary-dark: #4F46E5;
+    --primary-foreground: #FFFFFF;
+    --secondary: #1E293B;
+    --secondary-foreground: #F1F5F9;
+    --muted: #1E293B;
+    --muted-foreground: #94A3B8;
+    --accent: #22D3EE;
+    --accent-foreground: #0B1120;
+    --destructive: #F87171;
+
+    --border: #1E293B;
+    --input: #1E293B;
+    --ring: #6366F1;
+
+    /* Status colors - Dark */
+    --present: #22C55E;
+    --present-soft: rgb(34 197 94 / 0.14);
+    --present-text: #4ADE80;
+
+    --half: #F59E0B;
+    --half-soft: rgb(245 158 11 / 0.14);
+    --half-text: #FBBF24;
+
+    --leave: #3B82F6;
+    --leave-soft: rgb(59 130 246 / 0.14);
+    --leave-text: #60A5FA;
+
+    --absent: #EF4444;
+    --absent-soft: rgb(239 68 68 / 0.14);
+    --absent-text: #F87171;
+
+    --shadow-sticky: 0 6px 20px -6px rgb(0 0 0 / 0.45);
+
+    --chart-1: #4ADE80;
+    --chart-2: #FBBF24;
+    --chart-3: #60A5FA;
+    --chart-4: #F87171;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    @apply font-sans antialiased;
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    @apply bg-background text-foreground text-sm;
+  }
+}
+
+.shadow-sticky {
+  box-shadow: var(--shadow-sticky);
+}
+
+.pb-safe {
+  padding-bottom: max(0.25rem, env(safe-area-inset-bottom));
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}

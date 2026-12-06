@@ -1,0 +1,7 @@
+{
+  "name": "attendpulse-monorepo",
+  "private": true,
+  "scripts": {
+    "dev:all": "npx concurrently \"npm --prefix server run dev\" \"npm --prefix myapp run dev\""
+  }
+}
