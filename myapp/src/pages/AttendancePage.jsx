@@ -45,6 +45,7 @@ import { NoteDrawer } from "@/components/attendance/NoteDrawer";
 import { ShortcutsDialog } from "@/components/attendance/ShortcutsDialog";
 import { EmployeeFormModal } from "@/components/employees/EmployeeFormModal";
 import { DatePickerField } from "@/components/attendance/DatePickerField";
+import { ManageHolidaysSheet } from "@/components/attendance/ManageHolidaysSheet";
 import { EmptyState } from "@/components/EmptyState";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import {
@@ -96,6 +97,43 @@ export function AttendancePage() {
   const [selectedDate, setSelectedDate] = useState(() => new Date());
   const dateKey = toDateKey(selectedDate);
   const isSelectedToday = isToday(selectedDate);
+  const [manageHolidaysOpen, setManageHolidaysOpen] = useState(false);
+
+  const { data: holidays = [], refetch: refetchHolidays } = useQuery({
+    queryKey: ["holidays"],
+    queryFn: async () => {
+      const res = await apiClient.get("/holidays");
+      return res.data.data.holidays || [];
+    },
+    staleTime: 60_000,
+  });
+
+  const { data: sundayHolidayEnabled = true, refetch: refetchSettings } = useQuery({
+    queryKey: ["settings-sunday-holiday"],
+    queryFn: async () => {
+      const res = await apiClient.get("/settings");
+      return res.data.data.settings?.sundayHolidayEnabled ?? true;
+    },
+    staleTime: 60_000,
+  });
+
+  const selectedHoliday = useMemo(
+    () => holidays.find((h) => h.date === dateKey) || null,
+    [holidays, dateKey]
+  );
+  const isSundayHoliday = sundayHolidayEnabled && selectedDate.getDay() === 0;
+  const isHolidayDay = Boolean(selectedHoliday || isSundayHoliday);
+  const holidayReason = selectedHoliday?.reason || (isSundayHoliday ? "Sunday" : "");
+
+  const handleToggleSundayHoliday = async (nextVal) => {
+    try {
+      await apiClient.put("/settings", { sundayHolidayEnabled: nextVal });
+      refetchSettings();
+      queryClient.invalidateQueries({ queryKey: ["reports"] });
+    } catch (err) {
+      toast.error(getApiErrorMessage(err, "Failed to update Sunday holiday setting"));
+    }
+  };
 
   const {
     data: fetchedRecordsMap = {},
@@ -823,6 +861,7 @@ export function AttendancePage() {
               <Plus className="size-4" />
             </button>
 
+            {!isHolidayDay && (
             <Popover open={bulkMenuOpen} onOpenChange={setBulkMenuOpen}>
               <PopoverTrigger
                 render={
@@ -872,9 +911,17 @@ export function AttendancePage() {
                 </button>
               </PopoverContent>
             </Popover>
+            )}
           </div>
 
+          {isHolidayDay && (
+            <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-1.5 text-xs font-medium text-foreground">
+              Holiday: {holidayReason}
+            </div>
+          )}
+
           {/* Row 3: Filter Chips (1 line, scrollable, fade right, counts ONLY here) */}
+          {!isHolidayDay && (
           <div
             className="flex items-center gap-2 overflow-x-auto no-scrollbar pr-4 [mask-image:linear-gradient(to_right,black_92%,transparent)]"
             role="tablist"
@@ -914,6 +961,7 @@ export function AttendancePage() {
               );
             })}
           </div>
+          )}
       </section>
 
       {/* DESKTOP ONE-ROW TOOLBAR (>= 1024px) */}
@@ -1177,6 +1225,7 @@ export function AttendancePage() {
         <DesktopAttendanceTable
           employees={filteredEmployees}
           recordsMap={currentRecordsMap}
+          disabled={isHolidayDay}
           focusedIndex={focusedIndex}
           selectedIds={selectedIds}
           allVisibleSelected={allVisibleSelected}
@@ -1196,6 +1245,7 @@ export function AttendancePage() {
         <MobileAttendanceList
           employees={filteredEmployees}
           recordsMap={currentRecordsMap}
+          disabled={isHolidayDay}
           isTablet={isTablet}
           swipeEnabled={!isDesktop}
           selectionMode={selectionMode}
@@ -1321,6 +1371,18 @@ export function AttendancePage() {
       <ShortcutsDialog
         open={shortcutsOpen}
         onOpenChange={setShortcutsOpen}
+      />
+
+      <ManageHolidaysSheet
+        open={manageHolidaysOpen}
+        onOpenChange={setManageHolidaysOpen}
+        holidays={holidays}
+        sundayHolidayEnabled={sundayHolidayEnabled}
+        onToggleSundayHoliday={handleToggleSundayHoliday}
+        onHolidaysChanged={() => {
+          refetchHolidays();
+          queryClient.invalidateQueries({ queryKey: ["reports"] });
+        }}
       />
     </div>
   );

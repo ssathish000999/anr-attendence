@@ -8,7 +8,8 @@ const router = Router();
 router.use(requireAuth);
 
 const settingsSchema = z.object({
-  continuousLeaveThreshold: z.number().int().min(1).max(30),
+  continuousLeaveThreshold: z.number().int().min(1).max(30).optional(),
+  sundayHolidayEnabled: z.boolean().optional(),
 });
 
 router.get("/", getSettings);

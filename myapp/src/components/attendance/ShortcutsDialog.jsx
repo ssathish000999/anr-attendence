@@ -12,7 +12,7 @@ const SHORTCUTS = [
   { keys: "P", desc: "Mark highlighted row Present" },
   { keys: "A", desc: "Mark highlighted row Absent" },
   { keys: "H", desc: "Open Half Day (then press 1 or 2)" },
-  { keys: "1 / 2", desc: "Pick 1st Half or 2nd Half when open" },
+  { keys: "1 / 2", desc: "Pick Morning Off or Afternoon Off when open" },
   { keys: "L", desc: "Mark highlighted row Leave" },
   { keys: "N", desc: "Focus note input on highlighted row" },
   { keys: "/", desc: "Focus employee search box" },

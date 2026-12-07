@@ -5,6 +5,7 @@ import { EmployeeRow } from "@/components/EmployeeRow";
 export function MobileAttendanceList({
   employees,
   recordsMap,
+  disabled = false,
   isTablet,
   swipeEnabled,
   selectionMode,
@@ -91,6 +92,7 @@ export function MobileAttendanceList({
                   key={employee.id}
                   employee={employee}
                   record={recordsMap[employee.id]}
+                  disabled={disabled}
                   swipeEnabled={swipeEnabled}
                   selectionMode={selectionMode}
                   isSelected={selectedIds.has(employee.id)}

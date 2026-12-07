@@ -79,8 +79,8 @@ const DesktopTableRow = memo(function DesktopTableRow({
   const halfLabel =
     status === "half" && halfDayType
       ? halfDayType === "first"
-        ? "1st Half"
-        : "2nd Half"
+        ? "Morning Off"
+        : "Afternoon Off"
       : null;
 
   const isChipPopoverOpen =

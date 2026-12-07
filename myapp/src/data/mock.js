@@ -22,18 +22,11 @@ export const ATTENDANCE_STATUSES = [
     shortLabel: "Half Day",
     colorToken: "half",
   },
-  {
-    key: "leave",
-    code: "L",
-    label: "Leave",
-    shortLabel: "Leave",
-    colorToken: "leave",
-  },
 ];
 
 export const HALF_DAY_OPTIONS = [
-  { key: "first", label: "1st Half", shortLabel: "1st Half", badge: "1" },
-  { key: "second", label: "2nd Half", shortLabel: "2nd Half", badge: "2" },
+  { key: "first", label: "Morning Off", shortLabel: "Morning Off", badge: "1" },
+  { key: "second", label: "Afternoon Off", shortLabel: "Afternoon Off", badge: "2" },
 ];
 
 const FIRST_NAMES = [

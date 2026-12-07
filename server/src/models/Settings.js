@@ -8,6 +8,10 @@ const settingsSchema = new mongoose.Schema(
       min: 1,
       max: 30,
     },
+    sundayHolidayEnabled: {
+      type: Boolean,
+      default: true,
+    },
     organizationId: {
       type: String,
       default: "default-org",

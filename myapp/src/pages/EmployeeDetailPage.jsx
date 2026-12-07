@@ -78,21 +78,21 @@ export function EmployeeDetailPage() {
     let present = 0;
     let absent = 0;
     let half = 0;
-    let leave = 0;
 
     history.forEach((rec) => {
       if (rec.status === "present") present += 1;
       else if (rec.status === "absent") absent += 1;
       else if (rec.status === "half") half += 1;
-      else if (rec.status === "leave") leave += 1;
     });
 
-    const totalMarked = present + absent + half + leave;
+    const presentDays = present + half * 0.5;
+    const absentDays = absent + half * 0.5;
+    const totalMarked = present + absent + half;
     const rate = totalMarked
-      ? Math.round(((present + half * 0.5) / totalMarked) * 100)
+      ? Math.round((presentDays / totalMarked) * 100)
       : 0;
 
-    return { present, absent, half, leave, rate };
+    return { present: presentDays, absent: absentDays, half, rate };
   }, [history]);
 
   if (!employee) {
@@ -279,7 +279,7 @@ export function EmployeeDetailPage() {
               const badge = STATUS_BADGE_MAP[item.status];
               const halfText =
                 item.status === "half" && item.halfDayType
-                  ? ` (${item.halfDayType === "first" ? "1st Half" : "2nd Half"})`
+                  ? ` (${item.halfDayType === "first" ? "Morning Off" : "Afternoon Off"})`
                   : "";
               return (
                 <div

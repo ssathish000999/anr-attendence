@@ -16,11 +16,19 @@ export const getSettings = asyncHandler(async (req, res) => {
 
 export const updateSettings = asyncHandler(async (req, res) => {
   const organizationId = req.admin.organizationId;
-  const { continuousLeaveThreshold } = req.body;
+  const { continuousLeaveThreshold, sundayHolidayEnabled } = req.body;
+
+  const update = {};
+  if (continuousLeaveThreshold !== undefined) {
+    update.continuousLeaveThreshold = continuousLeaveThreshold;
+  }
+  if (sundayHolidayEnabled !== undefined) {
+    update.sundayHolidayEnabled = sundayHolidayEnabled;
+  }
 
   const settings = await Settings.findOneAndUpdate(
     { organizationId },
-    { $set: { continuousLeaveThreshold } },
+    { $set: update },
     { new: true, upsert: true, runValidators: true }
   );
 

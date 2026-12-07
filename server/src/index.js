@@ -5,6 +5,7 @@ import helmet from "helmet";
 import morgan from "morgan";
 import { connectDB } from "./config/db.js";
 import { Admin } from "./models/Admin.js";
+import { Attendance } from "./models/Attendance.js";
 import { Employee } from "./models/Employee.js";
 import authRoutes from "./routes/auth.routes.js";
 import employeesRoutes from "./routes/employees.routes.js";
@@ -12,6 +13,7 @@ import attendanceRoutes from "./routes/attendance.routes.js";
 import dashboardRoutes from "./routes/dashboard.routes.js";
 import reportsRoutes from "./routes/reports.routes.js";
 import settingsRoutes from "./routes/settings.routes.js";
+import holidaysRoutes from "./routes/holidays.routes.js";
 import { errorHandler, notFoundHandler } from "./middlewares/errorHandler.js";
 
 const app = express();
@@ -71,6 +73,7 @@ app.use("/api/v1/attendance", attendanceRoutes);
 app.use("/api/v1/dashboard", dashboardRoutes);
 app.use("/api/v1/reports", reportsRoutes);
 app.use("/api/v1/settings", settingsRoutes);
+app.use("/api/v1/holidays", holidaysRoutes);
 
 app.use(notFoundHandler);
 app.use(errorHandler);
@@ -89,6 +92,11 @@ connectDB(process.env.MONGODB_URI)
     await Employee.collection.updateMany(
       { $or: [{ loomNumber: "" }, { loomNumber: null }] },
       { $unset: { loomNumber: "" } }
+    );
+    // Migrate legacy attendance records with status "leave" to "absent"
+    await Attendance.collection.updateMany(
+      { status: "leave" },
+      { $set: { status: "absent" } }
     );
     app.listen(PORT, "0.0.0.0", () => {
       console.log(`Server listening on http://0.0.0.0:${PORT}`);

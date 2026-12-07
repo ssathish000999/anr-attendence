@@ -35,6 +35,7 @@ const SEGMENT_CLASSES = {
 export const EmployeeRow = memo(function EmployeeRow({
   employee,
   record,
+  disabled = false,
   swipeEnabled = false,
   selectionMode = false,
   isSelected = false,
@@ -123,8 +124,8 @@ export const EmployeeRow = memo(function EmployeeRow({
   const halfLabel =
     status === "half" && halfDayType
       ? halfDayType === "first"
-        ? "1st Half"
-        : "2nd Half"
+        ? "Morning Off"
+        : "Afternoon Off"
       : null;
 
   return (
@@ -263,7 +264,10 @@ export const EmployeeRow = memo(function EmployeeRow({
           </button>
 
           <div
-            className="inline-flex items-center rounded-lg border border-border overflow-hidden shrink-0 divide-x divide-border"
+            className={cn(
+              "inline-flex items-center rounded-lg border border-border overflow-hidden shrink-0 divide-x divide-border",
+              disabled && "opacity-50 pointer-events-none"
+            )}
             role="group"
             aria-label={`Attendance status for ${employee.name}`}
           >

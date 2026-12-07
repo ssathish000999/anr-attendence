@@ -31,20 +31,23 @@ export function ReportsPage() {
 
   const rows = useMemo(() => data?.rows || [], [data]);
 
+  const workingDays = data?.workingDays ?? 0;
+
   const totals = useMemo(() => {
     let present = 0;
     let half = 0;
     let absent = 0;
-    let marked = 0;
     rows.forEach((r) => {
       present += r.present;
       half += r.half;
       absent += r.absent;
-      marked += r.markedDays;
     });
-    const rate = marked ? Math.round(((present + half * 0.5) / marked) * 100) : 0;
-    return { rate, half, absent };
-  }, [rows]);
+    const rate =
+      rows.length && workingDays
+        ? Math.round((present / (rows.length * workingDays)) * 100)
+        : 0;
+    return { rate, half, absent, workingDays };
+  }, [rows, workingDays]);
 
   return (
     <div className="space-y-4 lg:space-y-6">
@@ -122,7 +125,7 @@ export function ReportsPage() {
                     )}
                   </div>
                   <p className="text-xs text-muted-foreground truncate">
-                    {row.phone} • P:{row.present} H:{row.half} A:{row.absent}
+                    {row.phone} • P:{row.present} H:{row.half} A:{row.absent} • {row.workingDays ?? workingDays}w
                   </p>
                 </div>
                 <span className="shrink-0 rounded-lg bg-present-soft text-present-text px-2.5 py-1 text-xs font-medium tabular-nums">

@@ -15,7 +15,7 @@ const bulkSchema = z.object({
   records: z.array(
     z.object({
       employeeId: z.string().min(1, "employeeId is required"),
-      status: z.enum(["present", "absent", "half", "leave"]).nullable(),
+      status: z.enum(["present", "absent", "half"]).nullable(),
       halfDayType: z.enum(["first", "second"]).nullable().optional().default(null),
       note: z.string().trim().max(200).optional().default(""),
     })
