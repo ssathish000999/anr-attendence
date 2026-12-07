@@ -17,10 +17,44 @@ import { errorHandler, notFoundHandler } from "./middlewares/errorHandler.js";
 const app = express();
 const PORT = process.env.PORT || 5000;
 
+if (process.env.NODE_ENV === "production") {
+  const missing = ["MONGODB_URI", "JWT_SECRET", "CLIENT_URL"].filter(
+    (key) => !process.env[key] || !process.env[key].trim()
+  );
+  if (missing.length > 0) {
+    console.error(
+      `Missing required production environment variables: ${missing.join(", ")}`
+    );
+    process.exit(1);
+  }
+  const secret = process.env.JWT_SECRET.trim();
+  if (
+    secret.length < 32 ||
+    secret === "replace-with-a-long-random-string" ||
+    secret === "change-this-to-a-long-random-secret-key"
+  ) {
+    console.error(
+      "JWT_SECRET must be at least 32 characters and not a placeholder value in production."
+    );
+    process.exit(1);
+  }
+}
+
+const allowedOrigin = (
+  process.env.CLIENT_URL || "http://localhost:5173"
+).replace(/\/+$/, "");
+
+app.set("trust proxy", 1);
 app.use(helmet());
 app.use(
   cors({
-    origin: process.env.CLIENT_URL || "http://localhost:5173",
+    origin(origin, callback) {
+      if (!origin) return callback(null, true);
+      if (origin.replace(/\/+$/, "") === allowedOrigin) {
+        return callback(null, true);
+      }
+      return callback(new Error("Not allowed by CORS"));
+    },
     credentials: true,
   })
 );
@@ -56,8 +90,8 @@ connectDB(process.env.MONGODB_URI)
       { $or: [{ loomNumber: "" }, { loomNumber: null }] },
       { $unset: { loomNumber: "" } }
     );
-    app.listen(PORT, () => {
-      console.log(`Server listening on http://localhost:${PORT}`);
+    app.listen(PORT, "0.0.0.0", () => {
+      console.log(`Server listening on http://0.0.0.0:${PORT}`);
     });
   })
   .catch((err) => {
