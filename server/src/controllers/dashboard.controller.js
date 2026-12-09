@@ -19,7 +19,7 @@ export const getDashboardSummary = asyncHandler(async (req, res) => {
       : toDateStr(new Date());
 
   const [activeEmployees, agg] = await Promise.all([
-    Employee.find({ organizationId, isActive: true }).select("_id name phone"),
+    Employee.find({ organizationId, isActive: true }).select("_id"),
     Attendance.aggregate([
       { $match: { organizationId, date } },
       { $group: { _id: "$status", count: { $sum: 1 } } },
@@ -153,7 +153,7 @@ export const getDashboardAlerts = asyncHandler(async (req, res) => {
         employeeId: emp._id.toString(),
         loomNumber: emp.loomNumber || "",
         name: emp.name,
-        phone: emp.phone,
+        phone: emp.phone || null,
         days: streak,
         startDate: startDateKey,
         endDate: endDateKey,

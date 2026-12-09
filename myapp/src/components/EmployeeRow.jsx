@@ -3,7 +3,6 @@ import { Check, CheckSquare, Square, StickyNote, X } from "lucide-react";
 import { motion, useMotionValue, useTransform } from "framer-motion";
 import { ATTENDANCE_STATUSES } from "@/data/mock";
 import { HalfDayPopover } from "@/components/attendance/HalfDayPopover";
-import { LoomEditPopover } from "@/components/attendance/LoomEditPopover";
 import { cn } from "@/lib/utils";
 
 const LEFT_BORDER_MAP = {
@@ -47,7 +46,6 @@ export const EmployeeRow = memo(function EmployeeRow({
   onStartSelectionMode,
 }) {
   const [halfPopoverOpen, setHalfPopoverOpen] = useState(false);
-  const [loomPopoverOpen, setLoomPopoverOpen] = useState(false);
   const longPressTimerRef = useRef(null);
   const pointerStartRef = useRef(null);
   const longPressedRef = useRef(false);
@@ -113,13 +111,6 @@ export const EmployeeRow = memo(function EmployeeRow({
       onSwipeMark?.(employee.id, "absent");
     }
   };
-
-  const halfBadge =
-    status === "half" && halfDayType
-      ? halfDayType === "first"
-        ? "1"
-        : "2"
-      : null;
 
   const halfLabel =
     status === "half" && halfDayType
@@ -190,32 +181,19 @@ export const EmployeeRow = memo(function EmployeeRow({
             </button>
           )}
 
-          <LoomEditPopover
-            employee={employee}
-            open={loomPopoverOpen}
-            onOpenChange={setLoomPopoverOpen}
-            trigger={
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setLoomPopoverOpen(true);
-                }}
-                aria-label={`Edit Thari Number for ${employee.name}`}
-                className={cn(
-                  "size-10 rounded-lg bg-muted hover:bg-muted/80 font-bold flex items-center justify-center shrink-0 transition-colors",
-                  employee.loomNumber
-                    ? cn(
-                        "text-foreground",
-                        employee.loomNumber.length >= 4 ? "text-xs" : "text-sm"
-                      )
-                    : "text-sm text-muted-foreground"
-                )}
-              >
-                {employee.loomNumber || "—"}
-              </button>
-            }
-          />
+          <div
+            className={cn(
+              "size-10 rounded-lg bg-muted font-bold flex items-center justify-center shrink-0 cursor-default select-none pointer-events-none",
+              employee.loomNumber
+                ? cn(
+                    "text-foreground",
+                    employee.loomNumber.length >= 4 ? "text-xs" : "text-sm"
+                  )
+                : "text-sm text-muted-foreground"
+            )}
+          >
+            {employee.loomNumber || "—"}
+          </div>
 
           <div className="min-w-0 flex-1">
             <p className="text-sm font-medium text-foreground truncate leading-tight">
@@ -299,11 +277,6 @@ export const EmployeeRow = memo(function EmployeeRow({
                         )}
                       >
                         <span>{st.code}</span>
-                        {halfBadge && (
-                          <span className="absolute top-0.5 right-0.5 text-[9px] leading-none font-bold opacity-95">
-                            {halfBadge}
-                          </span>
-                        )}
                       </button>
                     }
                   />

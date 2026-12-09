@@ -1,3 +1,4 @@
+import { lazy, Suspense } from "react";
 import {
   createBrowserRouter,
   Navigate,
@@ -8,17 +9,34 @@ import { AuthProvider } from "@/context/AuthContext";
 import { EmployeesProvider } from "@/context/EmployeesContext";
 import { ProtectedRoute } from "@/components/auth/ProtectedRoute";
 import { AppShell } from "@/components/AppShell";
-import { SetupPage } from "@/pages/SetupPage";
-import { LoginPage } from "@/pages/LoginPage";
-import { DashboardPage } from "@/pages/DashboardPage";
-import { AttendancePage } from "@/pages/AttendancePage";
-import { EmployeesPage } from "@/pages/EmployeesPage";
-import { EmployeeDetailPage } from "@/pages/EmployeeDetailPage";
-import { ReportsPage } from "@/pages/ReportsPage";
+const SetupPage = lazy(() =>
+  import("@/pages/SetupPage").then((m) => ({ default: m.SetupPage }))
+);
+const LoginPage = lazy(() =>
+  import("@/pages/LoginPage").then((m) => ({ default: m.LoginPage }))
+);
+const DashboardPage = lazy(() =>
+  import("@/pages/DashboardPage").then((m) => ({ default: m.DashboardPage }))
+);
+const AttendancePage = lazy(() =>
+  import("@/pages/AttendancePage").then((m) => ({ default: m.AttendancePage }))
+);
+const EmployeesPage = lazy(() =>
+  import("@/pages/EmployeesPage").then((m) => ({ default: m.EmployeesPage }))
+);
+const EmployeeDetailPage = lazy(() =>
+  import("@/pages/EmployeeDetailPage").then((m) => ({
+    default: m.EmployeeDetailPage,
+  }))
+);
+const ReportsPage = lazy(() =>
+  import("@/pages/ReportsPage").then((m) => ({ default: m.ReportsPage }))
+);
 
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
+      staleTime: 60_000,
       retry: 1,
       refetchOnWindowFocus: false,
     },
@@ -57,7 +75,15 @@ export function App() {
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
         <EmployeesProvider>
-          <RouterProvider router={router} />
+          <Suspense
+            fallback={
+              <div className="min-h-dvh flex items-center justify-center text-xs text-muted-foreground">
+                Loading...
+              </div>
+            }
+          >
+            <RouterProvider router={router} />
+          </Suspense>
         </EmployeesProvider>
       </AuthProvider>
     </QueryClientProvider>

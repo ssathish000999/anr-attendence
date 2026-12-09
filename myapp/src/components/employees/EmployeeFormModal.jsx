@@ -17,6 +17,7 @@ import {
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import {
   getNextFreeLoomNumber,
+  phoneInputValue,
   useEmployees,
   validateLoomNumber,
 } from "@/context/EmployeesContext";
@@ -31,7 +32,7 @@ function EmployeeFormBody({ editingEmployee, onClose, onSaved }) {
     editingEmployee?.loomNumber || ""
   );
   const [name, setName] = useState(editingEmployee?.name || "");
-  const [phone, setPhone] = useState(editingEmployee?.phone || "");
+  const [phone, setPhone] = useState(phoneInputValue(editingEmployee?.phone));
   const [address, setAddress] = useState(editingEmployee?.address || "");
   const [errors, setErrors] = useState({});
 
@@ -152,31 +153,26 @@ function EmployeeFormBody({ editingEmployee, onClose, onSaved }) {
       </div>
 
       <div className="space-y-1">
-        <label
-          htmlFor="emp-phone-input"
-          className="block text-xs font-medium text-foreground"
-        >
-          Phone Number <span className="text-absent-text">*</span>
+        <label htmlFor="emp-phone-input" className="block text-xs font-medium text-foreground">
+          Phone Number (optional)
         </label>
         <input
           id="emp-phone-input"
           type="tel"
           inputMode="tel"
+          maxLength={13}
           value={phone}
           onChange={(e) => {
             setPhone(e.target.value);
-            if (errors.phone)
-              setErrors((prev) => ({ ...prev, phone: undefined }));
+            if (errors.phone) setErrors((prev) => ({ ...prev, phone: undefined }));
           }}
-          placeholder="10-digit number (e.g., 9840111223 or +91 ...)"
+          placeholder="10 digits, optionally +91"
           className={cn(
             "w-full h-11 rounded-lg border bg-background px-3 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring",
             errors.phone ? "border-absent" : "border-border"
           )}
         />
-        {errors.phone && (
-          <p className="text-xs text-absent-text">{errors.phone}</p>
-        )}
+        {errors.phone && <p className="text-xs text-absent-text">{errors.phone}</p>}
       </div>
 
       <div className="space-y-1">
@@ -253,7 +249,7 @@ export function EmployeeFormModal({
   const title = isEdit ? "Edit Employee" : "Add Employee";
   const description = isEdit
     ? "Update employee thari number, name, phone, or address."
-    : "Enter thari number, name, 10-digit phone number, and optional address.";
+    : "Enter thari number, name, optional phone number, and address.";
 
   if (isDesktop) {
     return (

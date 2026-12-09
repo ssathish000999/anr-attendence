@@ -17,7 +17,8 @@ import {
   XCircle,
 } from "lucide-react";
 import { toast } from "sonner";
-import { useEmployees } from "@/context/EmployeesContext";
+import { formatTelHref } from "@/lib/phone";
+import { formatPhoneDisplay, useEmployees } from "@/context/EmployeesContext";
 import { StatCard } from "@/components/StatCard";
 import { EmptyState } from "@/components/EmptyState";
 import { EmployeeFormModal } from "@/components/employees/EmployeeFormModal";
@@ -154,16 +155,14 @@ export function EmployeeDetailPage() {
                 {isActive ? "Active" : "Inactive"}
               </span>
             </div>
-            <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-              <a
-                href={`tel:${employee.phone.replace(/\s+/g, "")}`}
-                aria-label={`Call ${employee.name}`}
-                className="p-1 -ml-1 rounded hover:bg-muted text-muted-foreground hover:text-foreground"
-              >
-                <Phone className="size-3.5" />
-              </a>
-              <span>{employee.phone}</span>
-            </div>
+            {employee.phone && (
+              <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                <a href={formatTelHref(employee.phone)} aria-label={`Call ${employee.name}`} className="p-1 -ml-1 rounded hover:bg-muted text-muted-foreground hover:text-foreground">
+                  <Phone className="size-3.5" />
+                </a>
+                <span>{formatPhoneDisplay(employee.phone)}</span>
+              </div>
+            )}
             {employee.address && (
               <p className="text-xs text-muted-foreground flex items-start gap-1.5">
                 <MapPin className="size-3.5 shrink-0 mt-0.5" />
@@ -174,13 +173,12 @@ export function EmployeeDetailPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <a
-            href={`tel:${employee.phone.replace(/\s+/g, "")}`}
-            className="h-9 px-3 rounded-lg bg-primary hover:bg-primary-dark text-primary-foreground text-xs font-medium inline-flex items-center gap-1.5 transition-colors"
-          >
-            <Phone className="size-3.5" />
-            <span>Call</span>
-          </a>
+          {employee.phone && (
+            <a href={formatTelHref(employee.phone)} className="h-9 px-3 rounded-lg bg-primary hover:bg-primary-dark text-primary-foreground text-xs font-medium inline-flex items-center gap-1.5 transition-colors">
+              <Phone className="size-3.5" />
+              <span>Call</span>
+            </a>
+          )}
           <button
             type="button"
             onClick={() => setEditOpen(true)}

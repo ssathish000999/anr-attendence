@@ -14,6 +14,8 @@ import dashboardRoutes from "./routes/dashboard.routes.js";
 import reportsRoutes from "./routes/reports.routes.js";
 import settingsRoutes from "./routes/settings.routes.js";
 import holidaysRoutes from "./routes/holidays.routes.js";
+import companyLeavesRoutes from "./routes/companyLeaves.routes.js";
+import { ensureOptionalPhoneIndex } from "./utils/ensureOptionalPhoneIndex.js";
 import { errorHandler, notFoundHandler } from "./middlewares/errorHandler.js";
 
 const app = express();
@@ -74,6 +76,7 @@ app.use("/api/v1/dashboard", dashboardRoutes);
 app.use("/api/v1/reports", reportsRoutes);
 app.use("/api/v1/settings", settingsRoutes);
 app.use("/api/v1/holidays", holidaysRoutes);
+app.use("/api/v1/company-leaves", companyLeavesRoutes);
 
 app.use(notFoundHandler);
 app.use(errorHandler);
@@ -88,6 +91,7 @@ connectDB(process.env.MONGODB_URI)
     await Admin.deleteMany({
       $or: [{ email: { $exists: false } }, { email: "" }],
     });
+    await ensureOptionalPhoneIndex(Employee);
     // Ensure empty loomNumber values are unset for sparse unique index
     await Employee.collection.updateMany(
       { $or: [{ loomNumber: "" }, { loomNumber: null }] },

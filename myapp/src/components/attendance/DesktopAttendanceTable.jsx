@@ -8,7 +8,6 @@ import {
 } from "lucide-react";
 import { ATTENDANCE_STATUSES } from "@/data/mock";
 import { HalfDayPopover } from "@/components/attendance/HalfDayPopover";
-import { LoomEditPopover } from "@/components/attendance/LoomEditPopover";
 import { cn } from "@/lib/utils";
 
 const SEGMENT_CLASSES = {
@@ -64,17 +63,9 @@ const DesktopTableRow = memo(function DesktopTableRow({
   registerNoteInput,
 }) {
   const [halfPopoverOpen, setHalfPopoverOpen] = useState(false);
-  const [loomPopoverOpen, setLoomPopoverOpen] = useState(false);
   const status = record?.status || null;
   const halfDayType = record?.halfDayType || null;
   const note = record?.note || "";
-
-  const halfBadge =
-    status === "half" && halfDayType
-      ? halfDayType === "first"
-        ? "1"
-        : "2"
-      : null;
 
   const halfLabel =
     status === "half" && halfDayType
@@ -117,28 +108,19 @@ const DesktopTableRow = memo(function DesktopTableRow({
 
       {/* Thari No. (80px, editable) */}
       <div onClick={(e) => e.stopPropagation()}>
-        <LoomEditPopover
-          employee={employee}
-          open={loomPopoverOpen}
-          onOpenChange={setLoomPopoverOpen}
-          trigger={
-            <button
-              type="button"
-              onClick={() => setLoomPopoverOpen(true)}
-              className={cn(
-                "h-8 w-16 rounded-lg bg-muted hover:bg-muted/80 font-bold flex items-center justify-center transition-colors",
-                employee.loomNumber
-                  ? cn(
-                      "text-foreground",
-                      employee.loomNumber.length >= 4 ? "text-xs" : "text-sm"
-                    )
-                  : "text-sm text-muted-foreground"
-              )}
-            >
-              {employee.loomNumber || "—"}
-            </button>
-          }
-        />
+        <div
+          className={cn(
+            "h-8 w-16 rounded-lg bg-muted font-bold flex items-center justify-center cursor-default select-none pointer-events-none",
+            employee.loomNumber
+              ? cn(
+                  "text-foreground",
+                  employee.loomNumber.length >= 4 ? "text-xs" : "text-sm"
+                )
+              : "text-sm text-muted-foreground"
+          )}
+        >
+          {employee.loomNumber || "—"}
+        </div>
       </div>
 
       {/* Name */}
@@ -200,11 +182,6 @@ const DesktopTableRow = memo(function DesktopTableRow({
                     )}
                   >
                     <span>{st.code}</span>
-                    {halfBadge && (
-                      <span className="absolute top-0.5 right-0.5 text-[9px] leading-none font-bold">
-                        {halfBadge}
-                      </span>
-                    )}
                   </button>
                 }
               />

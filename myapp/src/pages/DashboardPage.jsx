@@ -156,6 +156,7 @@ export function DashboardPage() {
                     <p className="text-sm font-medium text-foreground truncate">
                       {alert.loomNumber ? `${alert.loomNumber} - ${alert.name}` : alert.name}
                     </p>
+                    {alert.phone && <p className="text-xs text-muted-foreground truncate">{alert.phone}</p>}
                     <p className="text-xs text-muted-foreground truncate">
                       {alert.days} days continuous absent (
                       {format(parseISO(alert.startDate), "d MMM")} –{" "}
@@ -204,9 +205,7 @@ export function DashboardPage() {
                     <p className="text-sm font-medium text-foreground truncate">
                       {emp.loomNumber ? `${emp.loomNumber} - ${emp.name}` : emp.name}
                     </p>
-                    <p className="text-xs text-muted-foreground truncate">
-                      {emp.phone}
-                    </p>
+                    {emp.phone && <p className="text-xs text-muted-foreground truncate">{emp.phone}</p>}
                   </div>
                   <span className="shrink-0 rounded-lg bg-half-soft text-half-text px-2 py-0.5 text-[11px] font-medium">
                     Pending

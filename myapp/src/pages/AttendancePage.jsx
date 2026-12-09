@@ -34,7 +34,6 @@ import {
 import { useEmployees } from "@/context/EmployeesContext";
 import {
   DRAFT_ATTENDANCE_KEY,
-  SAVED_ATTENDANCE_KEY,
   loadStoredAttendanceMap,
   saveStoredAttendanceMap,
 } from "@/lib/attendanceStorage";
@@ -57,6 +56,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
+import { useAuth } from "@/context/AuthContext";
 
 function normalizeRecord(rec) {
   if (!rec) return null;
@@ -88,6 +88,8 @@ const FILTER_TABS = [
 ];
 
 export function AttendancePage() {
+  const { admin } = useAuth();
+  const isAdmin = Boolean(admin);
   const { activeEmployees } = useEmployees();
   const isDesktop = useMediaQuery("(min-width: 1024px)");
   const isTablet = useMediaQuery("(min-width: 768px) and (max-width: 1023px)");
@@ -99,39 +101,32 @@ export function AttendancePage() {
   const isSelectedToday = isToday(selectedDate);
   const [manageHolidaysOpen, setManageHolidaysOpen] = useState(false);
 
-  const { data: holidays = [], refetch: refetchHolidays } = useQuery({
-    queryKey: ["holidays"],
+  const { data: companyLeaves = [], isLoading: isLeavesLoading, isError: isLeavesError, refetch: refetchLeaves } = useQuery({
+    queryKey: ["company-leaves"],
     queryFn: async () => {
-      const res = await apiClient.get("/holidays");
-      return res.data.data.holidays || [];
-    },
-    staleTime: 60_000,
-  });
-
-  const { data: sundayHolidayEnabled = true, refetch: refetchSettings } = useQuery({
-    queryKey: ["settings-sunday-holiday"],
-    queryFn: async () => {
-      const res = await apiClient.get("/settings");
-      return res.data.data.settings?.sundayHolidayEnabled ?? true;
+      const res = await apiClient.get("/company-leaves");
+      return res.data.data.leaves || [];
     },
     staleTime: 60_000,
   });
 
   const selectedHoliday = useMemo(
-    () => holidays.find((h) => h.date === dateKey) || null,
-    [holidays, dateKey]
+    () => companyLeaves.find((h) => h.date === dateKey) || null,
+    [companyLeaves, dateKey]
   );
-  const isSundayHoliday = sundayHolidayEnabled && selectedDate.getDay() === 0;
-  const isHolidayDay = Boolean(selectedHoliday || isSundayHoliday);
-  const holidayReason = selectedHoliday?.reason || (isSundayHoliday ? "Sunday" : "");
+  const isHolidayDay = Boolean(selectedHoliday);
+  const isLeaveLocked = isHolidayDay || isLeavesLoading || isLeavesError;
+  const holidayReason = selectedHoliday?.reason || "";
 
-  const handleToggleSundayHoliday = async (nextVal) => {
+  const cancelCompanyLeave = async () => {
+    if (!selectedHoliday || !isAdmin || !window.confirm(`Cancel company leave for ${dateKey}?`)) return;
     try {
-      await apiClient.put("/settings", { sundayHolidayEnabled: nextVal });
-      refetchSettings();
+      await apiClient.delete(`/company-leaves/${selectedHoliday.id}`);
+      await refetchLeaves();
       queryClient.invalidateQueries({ queryKey: ["reports"] });
+      toast.success("Company leave cancelled");
     } catch (err) {
-      toast.error(getApiErrorMessage(err, "Failed to update Sunday holiday setting"));
+      toast.error(getApiErrorMessage(err, "Failed to cancel company leave"));
     }
   };
 
@@ -170,7 +165,10 @@ export function AttendancePage() {
   }, [draftByDate, fetchedRecordsMap, dateKey]);
 
   useEffect(() => {
-    saveStoredAttendanceMap(DRAFT_ATTENDANCE_KEY, draftByDate);
+    const timer = window.setTimeout(() => {
+      saveStoredAttendanceMap(DRAFT_ATTENDANCE_KEY, draftByDate);
+    }, 500);
+    return () => window.clearTimeout(timer);
   }, [draftByDate]);
 
   const saveBulkMutation = useMutation({
@@ -243,6 +241,7 @@ export function AttendancePage() {
 
   const handleToggleStatus = useCallback(
     (employeeId, statusKey, forceSet = false) => {
+      if (isLeaveLocked) return;
       updateCurrentDateRecords((prev) => {
         const existing = prev[employeeId];
         const isSame = existing?.status === statusKey && !forceSet;
@@ -278,11 +277,12 @@ export function AttendancePage() {
         };
       });
     },
-    [dateKey, updateCurrentDateRecords]
+    [dateKey, updateCurrentDateRecords, isLeaveLocked]
   );
 
   const handleSetHalfDay = useCallback(
     (employeeId, halfDayType) => {
+      if (isLeaveLocked) return;
       updateCurrentDateRecords((prev) => ({
         ...prev,
         [employeeId]: {
@@ -294,11 +294,12 @@ export function AttendancePage() {
         },
       }));
     },
-    [dateKey, updateCurrentDateRecords]
+    [dateKey, updateCurrentDateRecords, isLeaveLocked]
   );
 
   const handleSwipeMark = useCallback(
     (employeeId, targetStatus) => {
+      if (isLeaveLocked) return;
       const emp = activeEmployees.find((e) => e.id === employeeId);
       const previousRecord = currentRecordsMap[employeeId]
         ? { ...currentRecordsMap[employeeId] }
@@ -330,7 +331,7 @@ export function AttendancePage() {
         },
       });
     },
-    [activeEmployees, currentRecordsMap, dateKey, updateCurrentDateRecords]
+    [activeEmployees, currentRecordsMap, dateKey, updateCurrentDateRecords, isLeaveLocked]
   );
 
   const handleSaveNote = useCallback(
@@ -371,6 +372,7 @@ export function AttendancePage() {
   );
 
   const summary = useMemo(() => {
+    if (isHolidayDay) return { total: 0, marked: 0, unmarked: 0, present: 0, absent: 0, half: 0, leave: 0, progressPct: 0 };
     let present = 0;
     let absent = 0;
     let half = 0;
@@ -390,18 +392,19 @@ export function AttendancePage() {
     const progressPct = total ? Math.round((marked / total) * 100) : 0;
 
     return { total, marked, unmarked, present, absent, half, leave, progressPct };
-  }, [activeEmployees, currentRecordsMap]);
+  }, [activeEmployees, currentRecordsMap, isHolidayDay]);
 
   const filteredEmployees = useMemo(() => {
     let list = activeEmployees;
 
     if (debouncedSearch) {
+      const phoneQuery = debouncedSearch.replace(/\D/g, "");
       list = list.filter((emp) => {
         const loom = (emp.loomNumber || "").toLowerCase();
         return (
           loom.includes(debouncedSearch) ||
           emp.name.toLowerCase().includes(debouncedSearch) ||
-          emp.phone.toLowerCase().includes(debouncedSearch)
+          (phoneQuery.length > 0 && String(emp.phone || "").replace(/\D/g, "").includes(phoneQuery))
         );
       });
     }
@@ -449,6 +452,7 @@ export function AttendancePage() {
   }, [activeEmployees, debouncedSearch, activeFilter, sortBy, currentRecordsMap]);
 
   const handleMarkAllPresentConfirmed = () => {
+    if (isLeaveLocked) return;
     updateCurrentDateRecords((prev) => {
       const next = { ...prev };
       activeEmployees.forEach((emp) => {
@@ -467,6 +471,7 @@ export function AttendancePage() {
   };
 
   const handleMarkRemainingPresent = () => {
+    if (isLeaveLocked) return;
     let updated = 0;
     updateCurrentDateRecords((prev) => {
       const next = { ...prev };
@@ -560,29 +565,21 @@ export function AttendancePage() {
     return diffs;
   }, [draftByDate, savedByDate, dateKey, activeEmployees]);
 
-  const hasAnyUnsaved = useMemo(() => {
-    return Object.keys(draftByDate).some((dk) => {
-      const draft = draftByDate[dk];
-      const saved = savedByDate[dk] || {};
-      return activeEmployees.some(
-        (emp) => !recordsEqual(draft[emp.id], saved[emp.id])
-      );
-    });
-  }, [draftByDate, savedByDate, activeEmployees]);
+  const isDirty = unsavedCount > 0;
 
   useEffect(() => {
-    if (!hasAnyUnsaved) return;
+    if (!isDirty) return;
     const handler = (e) => {
       e.preventDefault();
       e.returnValue = "";
     };
     window.addEventListener("beforeunload", handler);
     return () => window.removeEventListener("beforeunload", handler);
-  }, [hasAnyUnsaved]);
+  }, [isDirty]);
 
   const blocker = useBlocker(
     ({ currentLocation, nextLocation }) =>
-      hasAnyUnsaved && currentLocation.pathname !== nextLocation.pathname
+      isDirty && currentLocation.pathname !== nextLocation.pathname
   );
 
   const handleDiscardDateDraft = () => {
@@ -595,6 +592,7 @@ export function AttendancePage() {
   };
 
   const handleSaveAttendance = () => {
+    if (isLeaveLocked) return;
     const saved = savedByDate[dateKey] || {};
     const changedRecords = [];
 
@@ -750,6 +748,7 @@ export function AttendancePage() {
                 onOpenChange={setDatePickerOpen}
                 selectedDate={selectedDate}
                 onSelectDate={setSelectedDate}
+                leaves={companyLeaves}
                 trigger={
                   <button
                     type="button"
@@ -816,7 +815,7 @@ export function AttendancePage() {
                 type="search"
                 value={searchInput}
                 onChange={(e) => setSearchInput(e.target.value)}
-                placeholder={isWideMobile ? "Search name or phone" : "Search"}
+                placeholder={isWideMobile ? "Search name, phone, or Thari number" : "Search"}
                 aria-label="Search employees"
                 className="w-full h-10 pl-9 pr-3 rounded-lg bg-background border border-border text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring"
               />
@@ -909,16 +908,15 @@ export function AttendancePage() {
                   <ListChecks className="size-3.5 text-muted-foreground" />
                   <span>{selectionMode ? "Cancel Multi-Select" : "Multi-Select"}</span>
                 </button>
+                {isAdmin && <button type="button" onClick={() => { setBulkMenuOpen(false); setManageHolidaysOpen(true); }} className="w-full h-9 px-2.5 rounded-lg text-xs font-medium text-foreground hover:bg-muted flex items-center gap-2"><CalendarIcon className="size-3.5 text-amber-600" /><span>Declare Company Leave</span></button>}
               </PopoverContent>
             </Popover>
             )}
           </div>
 
-          {isHolidayDay && (
-            <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-1.5 text-xs font-medium text-foreground">
-              Holiday: {holidayReason}
-            </div>
-          )}
+          {isLeavesLoading && <div className="rounded-lg border border-border bg-muted/40 px-3 py-1.5 text-xs text-muted-foreground">Loading company leaves…</div>}
+          {isLeavesError && <div className="rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-1.5 text-xs text-foreground">Could not load company leaves. Refresh and try again.</div>}
+          {isHolidayDay && <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs font-medium text-foreground flex items-center justify-between gap-3"><span>Company Leave: {holidayReason}</span>{isAdmin && <button type="button" onClick={cancelCompanyLeave} className="shrink-0 text-primary underline underline-offset-2">Cancel leave</button>}</div>}
 
           {/* Row 3: Filter Chips (1 line, scrollable, fade right, counts ONLY here) */}
           {!isHolidayDay && (
@@ -982,6 +980,7 @@ export function AttendancePage() {
                 onOpenChange={setDatePickerOpen}
                 selectedDate={selectedDate}
                 onSelectDate={setSelectedDate}
+                leaves={companyLeaves}
                 trigger={
                   <button
                     type="button"
@@ -1018,7 +1017,7 @@ export function AttendancePage() {
                 type="search"
                 value={searchInput}
                 onChange={(e) => setSearchInput(e.target.value)}
-                placeholder="Search name or phone"
+                placeholder="Search name, phone, or Thari number"
                 aria-label="Search employees"
                 className="w-full h-9 pl-8 pr-2.5 rounded-lg bg-background border border-border text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring"
               />
@@ -1094,6 +1093,7 @@ export function AttendancePage() {
             <button
               type="button"
               onClick={() => setConfirmMarkAllOpen(true)}
+              disabled={isLeaveLocked}
               className="h-9 px-2.5 rounded-lg border border-border bg-background hover:bg-muted text-xs font-medium text-foreground inline-flex items-center gap-1"
             >
               <CheckCheck className="size-3.5 text-present-text" />
@@ -1109,7 +1109,7 @@ export function AttendancePage() {
               <Keyboard className="size-3.5" />
             </button>
 
-            {unsavedCount > 0 && (
+            {unsavedCount > 0 && !isHolidayDay && (
               <>
                 <button
                   type="button"
@@ -1129,6 +1129,9 @@ export function AttendancePage() {
             )}
           </div>
         </section>
+        {isLeavesLoading && <div className="hidden lg:block rounded-lg border border-border bg-muted/40 px-3 py-1.5 text-xs text-muted-foreground">Loading company leaves…</div>}
+        {isLeavesError && <div className="hidden lg:block rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-1.5 text-xs text-foreground">Could not load company leaves. Refresh and try again.</div>}
+        {isHolidayDay && <div className="hidden lg:flex rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs font-medium text-foreground items-center justify-between gap-3"><span>Company Leave: {holidayReason}</span>{isAdmin && <button type="button" onClick={cancelCompanyLeave} className="shrink-0 text-primary underline underline-offset-2">Cancel leave</button>}</div>}
 
       {/* Multi-select Bulk Toolbar */}
       {selectionMode && (
@@ -1225,7 +1228,7 @@ export function AttendancePage() {
         <DesktopAttendanceTable
           employees={filteredEmployees}
           recordsMap={currentRecordsMap}
-          disabled={isHolidayDay}
+          disabled={isLeaveLocked}
           focusedIndex={focusedIndex}
           selectedIds={selectedIds}
           allVisibleSelected={allVisibleSelected}
@@ -1245,7 +1248,7 @@ export function AttendancePage() {
         <MobileAttendanceList
           employees={filteredEmployees}
           recordsMap={currentRecordsMap}
-          disabled={isHolidayDay}
+          disabled={isLeaveLocked}
           isTablet={isTablet}
           swipeEnabled={!isDesktop}
           selectionMode={selectionMode}
@@ -1261,7 +1264,7 @@ export function AttendancePage() {
       </div>
 
       {/* Mobile/Tablet Slim 56px Bottom Save Bar */}
-      {unsavedCount > 0 && (
+      {unsavedCount > 0 && !isHolidayDay && (
         <div className="lg:hidden fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-20 h-14 bg-card border-t border-border shadow-sticky px-4 flex items-center justify-between gap-2">
           <span className="text-xs font-medium text-foreground truncate">
             {unsavedCount} unsaved {unsavedCount === 1 ? "change" : "changes"}
@@ -1376,11 +1379,8 @@ export function AttendancePage() {
       <ManageHolidaysSheet
         open={manageHolidaysOpen}
         onOpenChange={setManageHolidaysOpen}
-        holidays={holidays}
-        sundayHolidayEnabled={sundayHolidayEnabled}
-        onToggleSundayHoliday={handleToggleSundayHoliday}
         onHolidaysChanged={() => {
-          refetchHolidays();
+          refetchLeaves();
           queryClient.invalidateQueries({ queryKey: ["reports"] });
         }}
       />

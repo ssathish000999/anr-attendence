@@ -3,6 +3,8 @@ import { Drawer as BaseDrawer } from "@base-ui/react/drawer";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
+import { toDateKey } from "@/data/mock";
+import { toast } from "sonner";
 
 export function DatePickerField({
   open,
@@ -10,26 +12,22 @@ export function DatePickerField({
   selectedDate,
   onSelectDate,
   trigger,
-  holidays = [],
-  sundayHolidayEnabled = true,
-  onOpenManageHolidays,
+  leaves = [],
 }) {
   const isTabletOrDesktop = useMediaQuery("(min-width: 768px)");
 
-  const holidayDates = holidays.map((h) => {
+  const holidayDates = leaves.map((h) => {
     const [y, m, d] = h.date.split("-").map(Number);
     return new Date(y, m - 1, d);
   });
 
   const calendarModifiers = {
-    holiday: holidayDates,
-    sunday: sundayHolidayEnabled ? (d) => d.getDay() === 0 : () => false,
+    companyLeave: holidayDates,
   };
 
   const calendarModifiersClassNames = {
-    holiday:
+    companyLeave:
       "relative after:content-[''] after:absolute after:bottom-1 after:left-1/2 after:-translate-x-1/2 after:size-1.5 after:rounded-full after:bg-amber-500",
-    sunday: "text-rose-500/75 dark:text-rose-400/75",
   };
 
   const footerContent = (
@@ -37,33 +35,17 @@ export function DatePickerField({
       <div className="flex items-center gap-3 text-[11px] text-muted-foreground">
         <span className="inline-flex items-center gap-1.5">
           <span className="size-2 rounded-full bg-amber-500 inline-block" />
-          Holiday
+          Company Leave
         </span>
-        {sundayHolidayEnabled && (
-          <span className="inline-flex items-center gap-1.5">
-            <span className="size-2 rounded-full bg-rose-500/75 inline-block" />
-            Sunday
-          </span>
-        )}
       </div>
-      {onOpenManageHolidays && (
-        <button
-          type="button"
-          onClick={() => {
-            onOpenChange(false);
-            onOpenManageHolidays();
-          }}
-          className="text-xs font-medium text-primary hover:underline"
-        >
-          Manage Holidays
-        </button>
-      )}
     </div>
   );
 
   const handlePick = (day) => {
     if (!day) return;
     onSelectDate(day);
+    const leave = leaves.find((item) => item.date === toDateKey(day));
+    if (leave) toast(`Company Leave: ${leave.reason}`);
     onOpenChange(false);
   };
 

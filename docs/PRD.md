@@ -5,8 +5,8 @@ in, marks attendance for all employees, and views all data. No employee logins.
 
 ## FEATURES
 1. **Auth**: Single admin login (JWT), created by seed script, change password, logout.
-2. **Employees**: Thari Number (loomNumber, unique 1-6 chars), Name, Phone, Address only. Add/edit/delete via simple form.
-   Search by name or phone. Tap-to-call. Detail page with monthly summary and history.
+2. **Employees**: Thari Number (loomNumber, unique 1-6 chars), Name, optional Phone, and Address. Add/edit/delete via simple form.
+   Search by name, phone, or Thari Number. Tap-to-call when a phone is available. Detail page with monthly summary and history.
 3. **Daily Attendance (main feature)**: Selected date (default today) + full employee list (100+).
    Only 4 statuses: Present (full day) | Absent | Half Day (1st Half / 2nd Half) | Leave.
    "Mark All Present" (with confirm), "Mark remaining unmarked as Present", multi-select bulk actions.

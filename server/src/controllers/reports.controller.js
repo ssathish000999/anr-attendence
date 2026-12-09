@@ -1,7 +1,6 @@
 import { Attendance } from "../models/Attendance.js";
 import { Employee } from "../models/Employee.js";
-import { Holiday } from "../models/Holiday.js";
-import { Settings } from "../models/Settings.js";
+import { CompanyLeave } from "../models/CompanyLeave.js";
 import { ApiError } from "../utils/ApiError.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
 import { sendSuccess } from "../utils/apiResponse.js";
@@ -23,45 +22,27 @@ export const getMonthlyReport = asyncHandler(async (req, res) => {
   const monthNum = Number(monthStr);
   const totalDays = new Date(year, monthNum, 0).getDate();
 
-  const [employees, agg, holidays, settings] = await Promise.all([
+  const [employees, leaves] = await Promise.all([
     Employee.find({ organizationId }).sort({ name: 1 }),
-    Attendance.aggregate([
-      {
-        $match: {
-          organizationId,
-          date: { $regex: `^${month}` },
-        },
-      },
-      {
-        $group: {
-          _id: { employeeId: "$employeeId", status: "$status" },
-          count: { $sum: 1 },
-        },
-      },
-    ]),
-    Holiday.find({ organizationId, date: { $regex: `^${month}-` } }).lean(),
-    Settings.findOne({ organizationId }).lean(),
+    CompanyLeave.find({ organizationId, date: { $regex: `^${month}-` } }).lean(),
   ]);
 
-  const sundayHolidayEnabled = settings?.sundayHolidayEnabled ?? true;
-  let sundaysCount = 0;
-  if (sundayHolidayEnabled) {
-    for (let d = 1; d <= totalDays; d++) {
-      if (new Date(year, monthNum - 1, d).getDay() === 0) {
-        sundaysCount++;
-      }
-    }
-  }
-  const holidayDates = new Set(
-    holidays
-      .filter((h) => {
-        if (!sundayHolidayEnabled) return true;
-        const [hy, hm, hd] = h.date.split("-").map(Number);
-        return new Date(hy, hm - 1, hd).getDay() !== 0;
-      })
-      .map((h) => h.date)
-  );
-  const workingDays = Math.max(0, totalDays - sundaysCount - holidayDates.size);
+  const leaveDates = new Set(leaves.map((leave) => leave.date));
+  const workingDays = Math.max(0, totalDays - leaveDates.size);
+  const agg = await Attendance.aggregate([
+    {
+      $match: {
+        organizationId,
+        date: { $regex: `^${month}`, $nin: [...leaveDates] },
+      },
+    },
+    {
+      $group: {
+        _id: { employeeId: "$employeeId", status: "$status" },
+        count: { $sum: 1 },
+      },
+    },
+  ]);
 
   const countsByEmp = new Map();
   agg.forEach((row) => {
@@ -91,7 +72,7 @@ export const getMonthlyReport = asyncHandler(async (req, res) => {
       employeeId: emp._id.toString(),
       loomNumber: emp.loomNumber || "",
       name: emp.name,
-      phone: emp.phone,
+      phone: emp.phone || null,
       isActive: emp.isActive,
       present: presentDays,
       half: c.half,
@@ -102,5 +83,5 @@ export const getMonthlyReport = asyncHandler(async (req, res) => {
     };
   });
 
-  return sendSuccess(res, { month, workingDays, rows }, "Monthly report fetched");
+  return sendSuccess(res, { month, workingDays, companyLeaveDays: leaveDates.size, rows }, "Monthly report fetched");
 });

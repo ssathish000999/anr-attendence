@@ -1,5 +1,6 @@
 import { Attendance } from "../models/Attendance.js";
 import { AuditLog } from "../models/AuditLog.js";
+import { CompanyLeave } from "../models/CompanyLeave.js";
 import { ApiError } from "../utils/ApiError.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
 import { sendSuccess } from "../utils/apiResponse.js";
@@ -42,6 +43,9 @@ export const bulkUpsertAttendance = asyncHandler(async (req, res) => {
   if (records.length === 0) {
     return sendSuccess(res, { date, updatedCount: 0 }, "No records to save");
   }
+
+  const companyLeave = await CompanyLeave.findOne({ organizationId, date }).select("_id").lean();
+  if (companyLeave) throw new ApiError(409, "Attendance cannot be changed on a company leave day");
 
   const employeeIds = records.map((r) => r.employeeId);
   const existingDocs = await Attendance.find({

@@ -3,14 +3,14 @@ import { Attendance } from "../models/Attendance.js";
 import { ApiError } from "../utils/ApiError.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
 import { sendSuccess } from "../utils/apiResponse.js";
-import { extractTenDigitPhone, formatPhoneDisplay } from "../utils/phone.js";
+import { extractTenDigitPhone, formatPhoneDisplay, normalizePhoneForStorage } from "../utils/phone.js";
 
 function mapEmployee(doc) {
   return {
     id: doc._id.toString(),
     loomNumber: doc.loomNumber || "",
     name: doc.name,
-    phone: doc.phone,
+    phone: doc.phone || null,
     address: doc.address,
     isActive: doc.isActive,
     organizationId: doc.organizationId,
@@ -28,7 +28,11 @@ export const listEmployees = asyncHandler(async (req, res) => {
   if (search.trim()) {
     const escaped = search.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     const regex = new RegExp(escaped, "i");
-    filter.$or = [{ name: regex }, { phone: regex }, { loomNumber: regex }];
+    const phoneDigits = search.replace(/\D/g, "");
+    const phonePattern = phoneDigits.length >= 3
+      ? new RegExp(phoneDigits.split("").join("[\\s\\-()]*"), "i")
+      : regex;
+    filter.$or = [{ name: regex }, { phone: regex }, { phone: phonePattern }, { loomNumber: regex }];
   }
 
   const docs = await Employee.find(filter).sort({ createdAt: -1 });
@@ -42,11 +46,7 @@ export const listEmployees = asyncHandler(async (req, res) => {
 export const createEmployee = asyncHandler(async (req, res) => {
   const { loomNumber = "", name, phone, address = "" } = req.body;
   const cleanLoom = loomNumber.trim().toUpperCase();
-  const normalized = extractTenDigitPhone(phone);
-  if (!/^\d{10}$/.test(normalized)) {
-    throw new ApiError(400, "Enter a valid 10-digit phone number");
-  }
-  const formattedPhone = formatPhoneDisplay(normalized);
+  const normalizedPhone = normalizePhoneForStorage(phone);
 
   if (cleanLoom) {
     const dupLoom = await Employee.findOne({
@@ -61,20 +61,20 @@ export const createEmployee = asyncHandler(async (req, res) => {
     }
   }
 
-  const existing = await Employee.findOne({
-    organizationId: req.admin.organizationId,
-    phone: formattedPhone,
-  });
-  if (existing) {
-    throw new ApiError(
-      409,
-      `This phone number already belongs to ${existing.name}`
-    );
+  if (normalizedPhone) {
+    const digits = extractTenDigitPhone(normalizedPhone);
+    const existing = await Employee.findOne({
+      organizationId: req.admin.organizationId,
+      phone: { $in: [normalizedPhone, formatPhoneDisplay(digits)] },
+    });
+    if (existing) {
+      throw new ApiError(409, `This phone number already belongs to ${existing.name}`);
+    }
   }
 
   const docData = {
     name: name.trim(),
-    phone: formattedPhone,
+    phone: normalizedPhone,
     address: address.trim(),
     isActive: true,
     organizationId: req.admin.organizationId,
@@ -95,11 +95,7 @@ export const updateEmployee = asyncHandler(async (req, res) => {
   const { id } = req.params;
   const { loomNumber = "", name, phone, address = "" } = req.body;
   const cleanLoom = loomNumber.trim().toUpperCase();
-  const normalized = extractTenDigitPhone(phone);
-  if (!/^\d{10}$/.test(normalized)) {
-    throw new ApiError(400, "Enter a valid 10-digit phone number");
-  }
-  const formattedPhone = formatPhoneDisplay(normalized);
+  const normalizedPhone = phone === undefined ? undefined : normalizePhoneForStorage(phone);
 
   if (cleanLoom) {
     const dupLoom = await Employee.findOne({
@@ -115,35 +111,26 @@ export const updateEmployee = asyncHandler(async (req, res) => {
     }
   }
 
-  const duplicate = await Employee.findOne({
-    _id: { $ne: id },
-    organizationId: req.admin.organizationId,
-    phone: formattedPhone,
-  });
-  if (duplicate) {
-    throw new ApiError(
-      409,
-      `This phone number already belongs to ${duplicate.name}`
-    );
+  if (normalizedPhone) {
+    const digits = extractTenDigitPhone(normalizedPhone);
+    const duplicate = await Employee.findOne({
+      _id: { $ne: id },
+      organizationId: req.admin.organizationId,
+      phone: { $in: [normalizedPhone, formatPhoneDisplay(digits)] },
+    });
+    if (duplicate) {
+      throw new ApiError(409, `This phone number already belongs to ${duplicate.name}`);
+    }
   }
 
-  const updateOp = cleanLoom
-    ? {
-        $set: {
-          loomNumber: cleanLoom,
-          name: name.trim(),
-          phone: formattedPhone,
-          address: address.trim(),
-        },
-      }
-    : {
-        $set: {
-          name: name.trim(),
-          phone: formattedPhone,
-          address: address.trim(),
-        },
-        $unset: { loomNumber: "" },
-      };
+  const setFields = { name: name.trim(), address: address.trim() };
+  if (cleanLoom) setFields.loomNumber = cleanLoom;
+  if (normalizedPhone !== undefined) setFields.phone = normalizedPhone;
+
+  const updateOp = {
+    $set: setFields,
+    ...(!cleanLoom ? { $unset: { loomNumber: "" } } : {}),
+  };
 
   const updated = await Employee.findOneAndUpdate(
     { _id: id, organizationId: req.admin.organizationId },

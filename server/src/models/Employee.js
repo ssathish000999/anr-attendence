@@ -18,8 +18,9 @@ const employeeSchema = new mongoose.Schema(
     },
     phone: {
       type: String,
-      required: true,
+      default: null,
       trim: true,
+      maxlength: 15,
     },
     address: {
       type: String,
@@ -42,7 +43,6 @@ const employeeSchema = new mongoose.Schema(
   }
 );
 
-employeeSchema.index({ organizationId: 1, phone: 1 }, { unique: true });
 employeeSchema.index(
   { organizationId: 1, loomNumber: 1 },
   { unique: true, sparse: true }

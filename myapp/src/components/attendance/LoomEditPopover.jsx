@@ -45,7 +45,7 @@ function LoomEditBody({ employee, onClose }) {
     const res = await updateEmployee(employee.id, {
       loomNumber: clean,
       name: employee.name,
-      phone: employee.phone,
+      phone: employee.phone || null,
       address: employee.address || "",
     });
     setSaving(false);

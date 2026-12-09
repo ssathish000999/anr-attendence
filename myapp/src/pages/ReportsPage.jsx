@@ -87,8 +87,7 @@ export function ReportsPage() {
             Monthly Reports ({monthKey})
           </h2>
           <p className="text-xs text-muted-foreground mt-0.5">
-            Live monthly summary from MongoDB. Inactive employees remain
-            included in reports.
+            Live monthly summary from MongoDB. CL: {data?.companyLeaveDays ?? 0} company leave days. Inactive employees remain included in reports.
           </p>
         </div>
       </section>
@@ -125,7 +124,7 @@ export function ReportsPage() {
                     )}
                   </div>
                   <p className="text-xs text-muted-foreground truncate">
-                    {row.phone} • P:{row.present} H:{row.half} A:{row.absent} • {row.workingDays ?? workingDays}w
+                    {row.phone ? `${row.phone} • ` : ""}P:{row.present} H:{row.half} A:{row.absent} • {row.workingDays ?? workingDays}w
                   </p>
                 </div>
                 <span className="shrink-0 rounded-lg bg-present-soft text-present-text px-2.5 py-1 text-xs font-medium tabular-nums">

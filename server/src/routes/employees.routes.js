@@ -28,7 +28,7 @@ const employeeBodySchema = z.object({
     .trim()
     .min(2, "Name must be at least 2 characters")
     .max(60, "Name must be 60 characters or fewer"),
-  phone: z.string().trim().min(10, "Phone number is required"),
+  phone: z.string().trim().max(16, "Phone number is too long").nullable().optional(),
   address: z
     .string()
     .trim()

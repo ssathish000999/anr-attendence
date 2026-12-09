@@ -110,7 +110,7 @@ export function NoteDrawer({
           <DrawerTitle>Attendance Note</DrawerTitle>
           <DrawerDescription>
             {employee
-              ? `${employee.name} • ${employee.phone}`
+              ? `${employee.name}${employee.phone ? ` • ${employee.phone}` : ""}`
               : "Add an optional note for this record"}
           </DrawerDescription>
         </DrawerHeader>

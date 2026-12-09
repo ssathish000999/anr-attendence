@@ -3,6 +3,7 @@ import mongoose from "mongoose";
 import { connectDB } from "../config/db.js";
 import { Employee } from "../models/Employee.js";
 import { Settings } from "../models/Settings.js";
+import { ensureOptionalPhoneIndex } from "./ensureOptionalPhoneIndex.js";
 
 const FIRST_NAMES = [
   "Ravi", "Priya", "Karthik", "Anitha", "Suresh", "Divya", "Manoj", "Lakshmi",
@@ -49,6 +50,7 @@ async function seed() {
   const withDemo = process.argv.includes("--demo");
 
   await connectDB(process.env.MONGODB_URI);
+  await ensureOptionalPhoneIndex(Employee);
 
   await Settings.findOneAndUpdate(
     { organizationId },

@@ -7,23 +7,30 @@ const EmployeesContext = createContext(null);
 export const EMPLOYEES_QUERY_KEY = ["employees"];
 
 export function extractTenDigitPhone(rawPhone) {
-  const trimmed = String(rawPhone || "").trim();
-  if (!trimmed) return "";
-  let digits = trimmed.replace(/[\s\-()]/g, "");
+  let digits = String(rawPhone || "").trim().replace(/[\s\-()]/g, "");
   if (digits.startsWith("+91")) digits = digits.slice(3);
-  else if (digits.startsWith("91") && digits.length === 12)
-    digits = digits.slice(2);
-  else if (digits.startsWith("0") && digits.length === 11)
-    digits = digits.slice(1);
+  else if (digits.startsWith("91") && digits.length === 12) digits = digits.slice(2);
+  else if (digits.startsWith("0") && digits.length === 11) digits = digits.slice(1);
   return digits;
 }
 
-export function formatPhoneDisplay(tenDigits) {
-  const clean = extractTenDigitPhone(tenDigits);
-  if (/^\d{10}$/.test(clean)) {
-    return `+91 ${clean.slice(0, 5)} ${clean.slice(5)}`;
-  }
-  return String(tenDigits || "").trim();
+export function formatPhoneDisplay(rawPhone) {
+  const clean = extractTenDigitPhone(rawPhone);
+  if (/^\d{10}$/.test(clean)) return `+91 ${clean.slice(0, 5)} ${clean.slice(5)}`;
+  return String(rawPhone || "").trim();
+}
+
+export function phoneInputValue(rawPhone) {
+  if (!rawPhone) return "";
+  const digits = extractTenDigitPhone(rawPhone);
+  return /^\d{10}$/.test(digits) ? `+91${digits}` : String(rawPhone);
+}
+
+function normalizePhoneForStorage(rawPhone) {
+  const value = String(rawPhone ?? "").trim();
+  if (!value) return null;
+  if (!/^(?:\+91)?\d{10}$/.test(value)) return null;
+  return value.startsWith("+91") ? value : `+91${value}`;
 }
 
 export function validateLoomNumber(
@@ -66,7 +73,7 @@ export function validateEmployeeFields(values, employees, editingId = null) {
   const errors = {};
   const loomNumber = String(values.loomNumber || "").trim().toUpperCase();
   const name = (values.name || "").trim();
-  const rawPhone = (values.phone || "").trim();
+  const rawPhone = String(values.phone || "").trim();
   const address = (values.address || "").trim();
 
   const loomErr = validateLoomNumber(
@@ -82,18 +89,14 @@ export function validateEmployeeFields(values, employees, editingId = null) {
   else if (name.length > 60)
     errors.name = "Name must be 60 characters or fewer";
 
-  const normalized = extractTenDigitPhone(rawPhone);
-  if (!rawPhone) errors.phone = "Phone number is required";
-  else if (!/^\d{10}$/.test(normalized))
-    errors.phone = "Enter a valid 10-digit phone number (optional +91)";
-  else {
+  if (rawPhone && !/^(?:\+91)?\d{10}$/.test(rawPhone)) {
+    errors.phone = "Enter 10 digits, optionally prefixed with +91";
+  } else if (rawPhone) {
+    const normalizedPhone = normalizePhoneForStorage(rawPhone);
     const duplicate = employees.find(
-      (emp) =>
-        emp.id !== editingId && extractTenDigitPhone(emp.phone) === normalized
+      (emp) => emp.id !== editingId && extractTenDigitPhone(emp.phone) === extractTenDigitPhone(normalizedPhone)
     );
-    if (duplicate) {
-      errors.phone = `This phone number already belongs to ${duplicate.name}`;
-    }
+    if (duplicate) errors.phone = `This phone number already belongs to ${duplicate.name}`;
   }
 
   if (address.length > 150) {
@@ -106,7 +109,7 @@ export function validateEmployeeFields(values, employees, editingId = null) {
     cleaned: {
       loomNumber,
       name,
-      phone: formatPhoneDisplay(normalized),
+      phone: normalizePhoneForStorage(rawPhone),
       address,
     },
   };
@@ -224,9 +227,9 @@ export function EmployeesProvider({ children }) {
         const msg = getApiErrorMessage(err, "Failed to add employee");
         return {
           ok: false,
-          errors: msg.toLowerCase().includes("thari")
-            ? { loomNumber: msg }
-            : { phone: msg },
+          errors: msg.toLowerCase().includes("phone")
+            ? { phone: msg }
+            : msg.toLowerCase().includes("thari") ? { loomNumber: msg } : { name: msg },
         };
       }
     },
@@ -247,9 +250,9 @@ export function EmployeesProvider({ children }) {
         const msg = getApiErrorMessage(err, "Failed to update employee");
         return {
           ok: false,
-          errors: msg.toLowerCase().includes("thari")
-            ? { loomNumber: msg }
-            : { phone: msg },
+          errors: msg.toLowerCase().includes("phone")
+            ? { phone: msg }
+            : msg.toLowerCase().includes("thari") ? { loomNumber: msg } : { name: msg },
         };
       }
     },

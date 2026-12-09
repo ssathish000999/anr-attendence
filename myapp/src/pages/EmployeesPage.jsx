@@ -5,7 +5,6 @@ import {
   Pencil,
   Phone,
   Plus,
-  RotateCcw,
   Search,
   Trash2,
   UserCheck,
@@ -13,7 +12,8 @@ import {
   Users,
 } from "lucide-react";
 import { toast } from "sonner";
-import { useEmployees } from "@/context/EmployeesContext";
+import { formatTelHref, hasPhone } from "@/lib/phone";
+import { formatPhoneDisplay, useEmployees } from "@/context/EmployeesContext";
 import { EmptyState } from "@/components/EmptyState";
 import { ListSkeleton } from "@/components/ListSkeleton";
 import { EmployeeFormModal } from "@/components/employees/EmployeeFormModal";
@@ -28,15 +28,6 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
-
-function getInitials(name) {
-  return name
-    .split(" ")
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase() || "")
-    .join("");
-}
 
 function RowActionsMenu({ employee, onEdit, onToggleActive, onDelete }) {
   const [open, setOpen] = useState(false);
@@ -123,17 +114,17 @@ export function EmployeesPage() {
   const [formOpen, setFormOpen] = useState(false);
   const [editingEmployee, setEditingEmployee] = useState(null);
   const [deletingEmployee, setDeletingEmployee] = useState(null);
-  const [pageMenuOpen, setPageMenuOpen] = useState(false);
   const [confirmAction, setConfirmAction] = useState(null); // "reset" | "clear" | null
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     if (!q) return employees;
+    const phoneQuery = q.replace(/\D/g, "");
     return employees.filter(
       (emp) =>
         (emp.loomNumber || "").toLowerCase().includes(q) ||
         emp.name.toLowerCase().includes(q) ||
-        emp.phone.toLowerCase().includes(q)
+        (phoneQuery.length > 0 && String(emp.phone || "").replace(/\D/g, "").includes(phoneQuery))
     );
   }, [employees, search]);
 
@@ -183,7 +174,7 @@ export function EmployeesPage() {
               type="search"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search name or phone"
+              placeholder="Search name, phone, or Thari number"
               aria-label="Search employees"
               className="w-full h-10 pl-9 pr-3 rounded-lg bg-card border border-border text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring"
             />
@@ -273,17 +264,14 @@ export function EmployeesPage() {
                         )}
                       </div>
                       <div className="flex items-center gap-2 min-w-0 mt-0.5">
-                        <span className="inline-flex items-center gap-1 text-xs text-muted-foreground shrink-0">
-                          <a
-                            href={`tel:${emp.phone.replace(/\s+/g, "")}`}
-                            onClick={(e) => e.stopPropagation()}
-                            aria-label={`Call ${emp.name}`}
-                            className="inline-flex items-center justify-center p-0.5 rounded hover:bg-muted text-muted-foreground hover:text-foreground"
-                          >
-                            <Phone className="size-3" />
-                          </a>
-                          <span>{emp.phone}</span>
-                        </span>
+                        {emp.phone && (
+                          <span className="inline-flex items-center gap-1 text-xs text-muted-foreground shrink-0">
+                            <a href={formatTelHref(emp.phone)} onClick={(e) => e.stopPropagation()} aria-label={`Call ${emp.name}`} className="inline-flex items-center justify-center p-0.5 rounded hover:bg-muted text-muted-foreground hover:text-foreground">
+                              <Phone className="size-3" />
+                            </a>
+                            <span>{formatPhoneDisplay(emp.phone)}</span>
+                          </span>
+                        )}
                         {emp.address && (
                           <span className="text-xs text-muted-foreground truncate">
                             • {emp.address}
@@ -294,15 +282,31 @@ export function EmployeesPage() {
                   </div>
 
                   <div className="flex items-center gap-1.5 shrink-0">
-                    <a
-                      href={`tel:${emp.phone.replace(/\s+/g, "")}`}
-                      onClick={(e) => e.stopPropagation()}
-                      aria-label={`Call ${emp.name}`}
-                      title={`Call ${emp.name}`}
-                      className="h-9 w-9 rounded-lg border border-border bg-background hover:bg-muted flex items-center justify-center text-foreground transition-colors"
-                    >
-                      <Phone className="size-4" />
-                    </a>
+                    {hasPhone(emp.phone) ? (
+                      <a
+                        href={formatTelHref(emp.phone)}
+                        onClick={(e) => e.stopPropagation()}
+                        aria-label={`Call ${emp.name}`}
+                        title={`Call ${emp.name}`}
+                        className="h-10 w-10 rounded-lg border flex items-center justify-center transition-all duration-150 active:scale-[0.96] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring bg-[var(--call-bg)] hover:bg-[var(--call-bg-hover)] text-[var(--call-fg)] border-[var(--call-border)]"
+                      >
+                        <Phone className="size-4" strokeWidth={2} />
+                      </a>
+                    ) : (
+                      <span onClick={(e) => e.stopPropagation()}>
+                        <button
+                          type="button"
+                          disabled
+                          aria-disabled="true"
+                          tabIndex={-1}
+                          aria-label={`No phone number for ${emp.name}`}
+                          title="No phone number"
+                          className="h-10 w-10 rounded-lg border flex items-center justify-center cursor-not-allowed bg-[var(--call-bg-disabled)] text-[var(--call-fg-disabled)] border-[var(--call-border-disabled)]"
+                        >
+                          <Phone className="size-4" strokeWidth={2} />
+                        </button>
+                      </span>
+                    )}
                     <RowActionsMenu
                       employee={emp}
                       onEdit={handleOpenEdit}
@@ -363,17 +367,11 @@ export function EmployeesPage() {
                         </span>
                       </td>
                       <td className="px-4 py-2">
-                        <div className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
-                          <a
-                            href={`tel:${emp.phone.replace(/\s+/g, "")}`}
-                            onClick={(e) => e.stopPropagation()}
-                            aria-label={`Call ${emp.name}`}
-                            className="p-1 rounded hover:bg-muted text-muted-foreground hover:text-foreground"
-                          >
-                            <Phone className="size-3.5" />
+                        {emp.phone ? (
+                          <a href={formatTelHref(emp.phone)} onClick={(e) => e.stopPropagation()} className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground">
+                            <Phone className="size-3.5" />{formatPhoneDisplay(emp.phone)}
                           </a>
-                          <span>{emp.phone}</span>
-                        </div>
+                        ) : <span className="text-xs text-muted-foreground">—</span>}
                       </td>
                       <td className="px-4 py-2 max-w-xs">
                         <span className="text-xs text-muted-foreground truncate block">
@@ -394,15 +392,31 @@ export function EmployeesPage() {
                       </td>
                       <td className="px-4 py-2 text-right">
                         <div className="inline-flex items-center justify-end gap-1">
-                          <a
-                            href={`tel:${emp.phone.replace(/\s+/g, "")}`}
-                            onClick={(e) => e.stopPropagation()}
-                            aria-label={`Call ${emp.name}`}
-                            title={`Call ${emp.name}`}
-                            className="h-9 w-9 rounded-lg border border-border bg-background hover:bg-muted flex items-center justify-center text-foreground transition-colors"
-                          >
-                            <Phone className="size-4" />
-                          </a>
+                          {hasPhone(emp.phone) ? (
+                            <a
+                              href={formatTelHref(emp.phone)}
+                              onClick={(e) => e.stopPropagation()}
+                              aria-label={`Call ${emp.name}`}
+                              title={`Call ${emp.name}`}
+                              className="h-10 w-10 rounded-lg border flex items-center justify-center transition-all duration-150 active:scale-[0.96] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring bg-[var(--call-bg)] hover:bg-[var(--call-bg-hover)] text-[var(--call-fg)] border-[var(--call-border)]"
+                            >
+                              <Phone className="size-4" strokeWidth={2} />
+                            </a>
+                          ) : (
+                            <span onClick={(e) => e.stopPropagation()}>
+                              <button
+                                type="button"
+                                disabled
+                                aria-disabled="true"
+                                tabIndex={-1}
+                                aria-label={`No phone number for ${emp.name}`}
+                                title="No phone number"
+                                className="h-10 w-10 rounded-lg border flex items-center justify-center cursor-not-allowed bg-[var(--call-bg-disabled)] text-[var(--call-fg-disabled)] border-[var(--call-border-disabled)]"
+                              >
+                                <Phone className="size-4" strokeWidth={2} />
+                              </button>
+                            </span>
+                          )}
                           <RowActionsMenu
                             employee={emp}
                             onEdit={handleOpenEdit}
